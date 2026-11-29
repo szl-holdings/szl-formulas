@@ -42,15 +42,14 @@ def test_head_build_is_the_torch_ext_source():
         for pkg in CFG.packages:
             for rel, data in kp.read_tree_files(ROOT, HEAD, pkg.src).items():
                 expected[f"{pkg.name}/{rel}"] = data.replace(b"\r\n", b"\n")
-        assert set(served) == set(expected) | {"metadata.json"}, variant
+        assert set(served) == set(expected) | {"metadata.json", "__init__.py"}, variant
         for rel, data in expected.items():
             assert served[rel] == data, f"{variant}:{rel}"
-        assert "__init__.py" not in served  # no shim: the loaded module is szl_formulas
         assert {"szl_formulas/formula_atlas.v1.json", "szl_formulas/metadata.json"} <= set(served)
         meta = json.loads(served["metadata.json"])
         assert meta["name"] == "szl-formulas" and meta["version"] == 1
         assert meta["backend"] == {"type": "cpu"} and meta["python-depends"] == []
-        assert set(meta["digest"]["files"]) == set(expected)
+        assert set(meta["digest"]["files"]) == set(expected) | {"__init__.py"}
 
 
 def test_card_notice_and_binding_name_the_version_channel():
