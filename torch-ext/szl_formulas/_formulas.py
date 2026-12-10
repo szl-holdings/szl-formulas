@@ -21,6 +21,7 @@ remains **Conjecture 1** (unconditional statement machine-checked false:
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from fractions import Fraction
 from hashlib import sha256
 from numbers import Rational, Real
@@ -364,16 +365,51 @@ def pinsker_kl_bound(p: List[float], q: List[float]) -> float:
     return 2.0 * tv * tv
 
 
+def _fisher_rao_probabilities(values: Sequence[float]) -> List[float]:
+    """Check the simplex before float conversion, then remove tolerated mass drift."""
+    if (not isinstance(values, Sequence) or isinstance(values, (str, bytes, bytearray))
+            or len(values) == 0):
+        raise ValueError("expected a nonempty sequence of probabilities")
+    probabilities = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
+            raise ValueError("probabilities must be real numbers")
+        if isinstance(value, Decimal) and not value.is_finite():
+            raise ValueError("probabilities must be finite")
+        if not 0 <= value <= 1:
+            raise ValueError("probabilities must be finite and in [0, 1]")
+        probabilities.append(float(value))
+    total = math.fsum(probabilities)
+    if not _approx(total, 1.0):
+        raise ValueError("probabilities must sum to one")
+    if total != 1.0:
+        return [value / total for value in probabilities]
+    return probabilities
+
+
 # 12. fisher_rao_distance — Fisher-Rao metric on the simplex.
 def fisher_rao_distance(p: List[float], q: List[float]) -> float:
-    """d_FR(p,q) = 2·arccos(Σ √(pᵢqᵢ)). PROOF-STATUS: PROVEN(closed-form)."""
+    """d_FR(p,q) = 2·arccos(Σ √(pᵢqᵢ)). PROOF-STATUS: PROVEN(closed-form).
+
+    Equal-length, nonempty sequences of finite real probabilities in [0, 1]
+    (excluding bool). Invalid inputs raise ValueError. Evaluate in binary64,
+    normalizing each total only within the existing EPS tolerance of one.
+    """
+    p = _fisher_rao_probabilities(p)
+    q = _fisher_rao_probabilities(q)
     if len(p) != len(q):
         raise ValueError("p and q must have equal length")
-    if not (_approx(math.fsum(p), 1.0) and _approx(math.fsum(q), 1.0)):
-        raise ValueError("p and q must be probability distributions")
-    bc = math.fsum(math.sqrt(max(0.0, pi) * max(0.0, qi)) for pi, qi in zip(p, q))
-    bc = min(1.0, max(-1.0, bc))
-    return 2.0 * math.acos(bc)
+
+    # For unit vectors u=sqrt(p), v=sqrt(q), tan(d_FR/4)=||u-v||/||u+v||.
+    # Rationalize each difference so that nearly equal roots cannot cancel.
+    # Where either mass is zero, the absolute difference equals the sum.
+    sums, differences = [], []
+    for x, y in zip(p, q):
+        s = math.sqrt(x) + math.sqrt(y)
+        sums.append(s)
+        differences.append(s if x == 0 or y == 0 else abs(x - y) / s)
+    angle = 4.0 * math.atan2(math.hypot(*differences), math.hypot(*sums))
+    return min(math.pi, angle)  # Guard against rounding at disjoint support.
 
 
 # 13. bohr_complementarity_floor — uncertainty product floor.
