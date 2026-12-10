@@ -98,7 +98,7 @@ from ._composer import (
     verify_chain,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.5"
 
 # --------------------------------------------------------------------------- #
 # Locked-proven canonical set — EXACTLY 8 (machine-enforced, no-axiom theorem  #
