@@ -34,7 +34,10 @@ def test_installed_wheel_contains_the_formula_atlas(tmp_path):
     )
     consumer_code = (
         "import json; from importlib.resources import files; import szl_formulas as f; "
+        "from importlib.metadata import version; "
         "print(json.dumps({'atlas': f.load_formula_atlas(), "
+        "'distribution': version('szl-formulas'), 'runtime': f.__version__, "
+        "'selfcheck': f.selfcheck()['version'], "
         "'metadata': json.loads(files(f).joinpath('metadata.json').read_text(encoding='utf-8'))}))"
     )
     result = subprocess.run(
@@ -43,6 +46,7 @@ def test_installed_wheel_contains_the_formula_atlas(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     actual = json.loads(result.stdout)
+    assert actual["distribution"] == actual["runtime"] == actual["selfcheck"] == actual["metadata"]["version"]
     package = root / "torch-ext" / "szl_formulas"
     assert actual["atlas"] == json.loads((package / "formula_atlas.v1.json").read_text(encoding="utf-8"))
     assert actual["metadata"] == json.loads((package / "metadata.json").read_text(encoding="utf-8"))
