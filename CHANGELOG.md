@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `fisher_rao_distance` now uses a half-angle calculation to preserve small
+  distances between nearby distributions. It rejects invalid probabilities
+  (including negative entries and booleans) with `ValueError` and normalizes
+  accepted totals within the existing unit-sum tolerance. Governed calls with
+  invalid inputs halt before the step receipt. Valid distances and derived
+  receipts can differ from earlier floating-point results.
 - One Hub writer: `hf-kernel-publish` (`.github/hf-kernels.json`, `scripts/szl_kernel_publish.py`, canonical kernel publisher template v1)
   replaces `hf-runtime-publication.yml` (manual runtime lane), `hub-joblib-quarantine.yml` and their scripts, docs and tests. It builds
   both noarch variants from `torch-ext/szl_formulas` (atlas data and package metadata included), publishes the kernel repo `main` and `v1`
