@@ -19,6 +19,14 @@ This GitHub tree is the source. The Hub package is the publish mirror: [`kernels
 
 The only writer of both Hub repositories is [`hf-kernel-publish`](.github/workflows/hf-kernel-publish.yml), configured in [`.github/hf-kernels.json`](.github/hf-kernels.json). A published release builds `build/torch-cpu` and `build/torch-universal` from `torch-ext/` at the release commit, pushes them fast-forward to the kernel repo's `main` and `v1` branches with a `SZL_KERNEL_SOURCE.json` binding that names that commit, verifies the result through `get_kernel` in a fresh job, and only then turns the model repository into a pointer card to the kernel repo. A weekly job re-verifies what the Hub serves. Nothing under `build/` is committed here; the tests run against `torch-ext` and both generated variants ([`tests/conftest.py`](tests/conftest.py)).
 
+## Scope and data boundary
+
+This repository is a software kernel for SZL formula composition: a Python formula composer and canonical formula table. It is not a model and has no weights.
+
+The excerpt does not state what input data the composer accepts or define a general data boundary; those properties are UNKNOWN. Clinical scope is UNKNOWN: the excerpt does not state that the repository is non-clinical or not for clinical use.
+
+`model.joblib` is **QUARANTINED** executable serialization. Do not `joblib.load` any copy; GitHub source is the approved path. Hub loading with `trust_remote_code=True` permits execution of the selected repository's Python, and importing local source also executes Python. Review the exact revision, its provenance and publication evidence before enabling it.
+
 ## What
 
 Python package under `torch-ext/szl_formulas/`. Formula composer + canonical formula table. Apache-2.0.
