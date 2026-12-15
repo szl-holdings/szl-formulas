@@ -1,6 +1,6 @@
 {
   "name": "szl_formulas",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "universal": true,
   "backends": [
     "cpu"
