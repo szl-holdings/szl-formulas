@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### 0.1.6 (proposed): provenance re-release of 0.1.5
+
+- Package contents are unchanged from 0.1.5 (`git diff v0.1.5 -- torch-ext pyproject.toml`
+  is empty apart from this version bump).
+- 0.1.5 is on PyPI without PEP 740 provenance. Its files were uploaded at
+  2026-12-12T02:29Z, about nine hours before the v0.1.5 GitHub Release
+  (11:34Z, created by github-actions[bot]). No `release` run of
+  `publish-pypi.yml` exists, so the upload did not go through Trusted Publishing.
+- 0.1.6 is published only by `publish-pypi.yml` (Trusted Publishing, OIDC,
+  `attestations: true`) after a GitHub Release `v0.1.6` is published from main.
+- Since 0.1.5: the weekly kernel drift verify no longer flags an older release
+  as SOURCE_AHEAD (#75). That change is in `scripts`/ and is not part of the wheel.
+
 ### 0.1.5 (proposed changes since 0.1.4)
 
 - Align the distribution, package metadata, runtime `__version__`, and
