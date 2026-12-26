@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## Release history
 
-### 0.1.6 (proposed): provenance re-release of 0.1.5
+### 0.1.6 (2026-12-16): provenance re-release of 0.1.5
 
 - Package contents are unchanged from 0.1.5 (`git diff v0.1.5 -- torch-ext pyproject.toml`
   is empty apart from this version bump).
@@ -10,12 +10,17 @@
   2026-12-12T02:29Z, about nine hours before the v0.1.5 GitHub Release
   (11:34Z, created by github-actions[bot]). No `release` run of
   `publish-pypi.yml` exists, so the upload did not go through Trusted Publishing.
-- 0.1.6 is published only by `publish-pypi.yml` (Trusted Publishing, OIDC,
-  `attestations: true`) after a GitHub Release `v0.1.6` is published from main.
+- 0.1.6 was published by `publish-pypi.yml` through Trusted Publishing on
+  2026-12-16. The successful [release run](https://github.com/szl-holdings/szl-formulas/actions/runs/49743981941)
+  and [tag `v0.1.6`](https://github.com/szl-holdings/szl-formulas/releases/tag/v0.1.6)
+  bind source commit `06633bf92c93a934454aca8f5bf429e35f6d3788`.
+  PyPI supplies PEP 740 publish attestations for both the
+  [wheel and source distribution](https://pypi.org/project/szl-formulas/0.1.6/#files).
+  This records the completed package release; it does not qualify a model or deployment.
 - Since 0.1.5: the weekly kernel drift verify no longer flags an older release
   as SOURCE_AHEAD (#75). That change is in `scripts`/ and is not part of the wheel.
 
-### 0.1.5 (proposed changes since 0.1.4)
+### 0.1.5 (changes since 0.1.4)
 
 - Align the distribution, package metadata, runtime `__version__`, and
   `selfcheck()` version. The runtime previously reported 0.1.0 in 0.1.4.
