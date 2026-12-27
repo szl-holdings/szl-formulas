@@ -17,9 +17,13 @@ import hashlib
 import json
 import re
 from decimal import (
+    Context,
     Decimal,
     DecimalException,
+    DivisionByZero,
     InvalidOperation,
+    Overflow,
+    ROUND_HALF_EVEN,
     localcontext,
 )
 
@@ -33,7 +37,16 @@ MAX_SAMPLES = 32
 MAX_MAGNITUDE = Decimal("1e10")
 MAX_EXPONENT_ARGUMENT = Decimal("50")
 _TOLERANCE = Decimal("1e-24")
+_PRECISION = 48
 _DECIMAL_RE = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,3})?\Z")
+
+
+def _numeric_context() -> Context:
+    """Fresh fixed context; never inherit or mutate ambient/default settings."""
+    return Context(prec=_PRECISION, rounding=ROUND_HALF_EVEN, Emin=-100, Emax=100,
+                   capitals=1, clamp=0, flags=[],
+                   traps=[InvalidOperation, DivisionByZero, Overflow])
+
 
 
 class EMLDomainError(ValueError):
@@ -70,7 +83,7 @@ def _structure(tree: tuple) -> dict:
     def walk(node, depth: int):
         if depth > MAX_DEPTH:
             raise EMLDomainError("TREE_DEPTH_LIMIT")
-        if not isinstance(node, tuple) or not node:
+        if type(node) is not tuple or not node or type(node[0]) is not str:
             raise EMLDomainError("TREE_SCHEMA_INVALID")
         if id(node) in active:
             raise EMLDomainError("TREE_CYCLE")
@@ -79,9 +92,10 @@ def _structure(tree: tuple) -> dict:
             raise EMLDomainError("TREE_NODE_LIMIT")
         active.add(id(node))
         try:
-            if node == _ONE:
+            if len(node) == 1 and node[0] == "one":
                 return {"op": "one"}, ["1"], depth
-            if node == _X:
+            if (len(node) == 2 and node[0] == "var"
+                    and type(node[1]) is str and node[1] == "x"):
                 return {"op": "var", "name": "x"}, ["x"], depth
             if len(node) != 3 or node[0] != "eml":
                 raise EMLDomainError("TREE_SCHEMA_INVALID")
@@ -104,14 +118,15 @@ def _structure(tree: tuple) -> dict:
 
 
 def _decimal_input(value) -> Decimal:
-    """Reject floats, NaNs, infinities, non-Decimal syntax and large input."""
+    """Restricted decimal text, not a unique numeric spelling or sample pin."""
     if type(value) is not str or not 1 <= len(value) <= 40 or _DECIMAL_RE.fullmatch(value) is None:
         raise EMLDomainError("INPUT_NOT_CANONICAL_DECIMAL")
     try:
         x = Decimal(value)
     except (InvalidOperation, ValueError):
         raise EMLDomainError("INPUT_NOT_CANONICAL_DECIMAL") from None
-    if not x.is_finite() or abs(x) > 100:
+    # Decimal abs() rounds using the ambient context; copy_abs() is exact.
+    if not x.is_finite() or x.copy_abs() > Decimal(100):
         raise EMLDomainError("INPUT_OUT_OF_RANGE")
     return x
 
@@ -162,7 +177,7 @@ def witness(operation: str, samples: list[str]) -> dict:
     """
     tree = compile_known(operation)
     spec = _structure(tree)
-    if not isinstance(samples, list) or not 1 <= len(samples) <= MAX_SAMPLES:
+    if type(samples) is not list or not 1 <= len(samples) <= MAX_SAMPLES:
         raise EMLDomainError("SAMPLE_COUNT_INVALID")
     # No user-provided numeric value, exception message, or model output is
     # included in the returned evidence record. Indices only.
@@ -170,10 +185,7 @@ def witness(operation: str, samples: list[str]) -> dict:
     for index, raw in enumerate(samples):
         try:
             x = _decimal_input(raw)
-            with localcontext() as ctx:
-                ctx.prec = 48
-                ctx.Emax = 100
-                ctx.Emin = -100
+            with localcontext(_numeric_context()):
                 observed = _evaluate(tree, x)
                 expected = _reference(operation, x)
                 if not expected.is_finite() or abs(expected) > MAX_MAGNITUDE:
@@ -182,8 +194,10 @@ def witness(operation: str, samples: list[str]) -> dict:
                 delta = abs(observed - expected)
                 if delta > tolerance:
                     raise EMLDomainError("NUMERICAL_MISMATCH")
-            results.append({"index": index, "state": "NUMERIC_MATCH",
-                            "absolute_error": str(delta), "tolerance": str(tolerance)})
+                # String exponent formatting also uses Decimal context (capitals).
+                observation = {"index": index, "state": "NUMERIC_MATCH",
+                               "absolute_error": str(delta), "tolerance": str(tolerance)}
+            results.append(observation)
         except EMLDomainError as exc:
             results.append({"index": index, "state": "REFUSED", "reason": exc.code})
         except DecimalException:
@@ -202,7 +216,7 @@ def witness(operation: str, samples: list[str]) -> dict:
         "depth": spec["max_depth"],
         "tree_sha3_256": spec["tree_sha3_256"],
         "real_domain": "BOUNDED_REAL_ONLY",
-        "numeric_precision_digits": 48,
+        "numeric_precision_digits": _PRECISION,
         "state": ("SAMPLED_NUMERIC_MATCH" if passed == len(results)
                   else "PARTIAL_REFUSAL" if passed else "REFUSED"),
         "samples_total": len(results),
