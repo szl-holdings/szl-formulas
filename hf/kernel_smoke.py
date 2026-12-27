@@ -5,8 +5,8 @@
 build (check-local) or from the Hub (verify). Raise, or return False, to fail the run.
 CPU-only, deterministic and fast. The result's repr is written to the receipt.
 
-It checks the contract on the served bytes: the registry holds 21 formulas with a
-verbatim PROOF_STATUS each and the locked-proven set is exactly 8; Λ is a weighted
+It checks the contract on the served bytes: the registry holds 21 formulas with
+an effective PROOF_STATUS each and the locked-proven set is exactly 8; Λ is a weighted
 geometric mean that a zero axis vetoes and that refuses an out-of-range axis; a clean
 governed loop replays and a tampered one does not; an out-of-domain PAC-Bayes step halts
 before any receipt; a vacuous risk bound scores zero and halts; the packaged atlas loads.
@@ -23,8 +23,10 @@ CLEAN = [
 def smoke(kernel):
     if kernel.registry_count() != 21 or set(kernel.PROOF_STATUS) != set(kernel.REGISTRY):
         raise AssertionError("the registry must hold 21 formulas, each with a PROOF_STATUS")
+    if kernel.proof_status("hoeffding_tail") != "AXIOM(MomentSubGaussian)":
+        raise AssertionError("Hoeffding must disclose its Lean axiom dependency")
     if kernel.proof_status("madhava_series") != kernel.PROOF_STATUS["madhava_series"]:
-        raise AssertionError("proof_status must return the mirrored PROOF_STATUS verbatim")
+        raise AssertionError("proof_status must return the effective PROOF_STATUS")
     try:
         kernel.proof_status("not_a_formula")
     except KeyError:

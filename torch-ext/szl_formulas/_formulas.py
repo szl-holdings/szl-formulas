@@ -346,7 +346,12 @@ def gleason_quantum_lambda(state) -> float:
 
 # 10. hoeffding_tail — Hoeffding's inequality.
 def hoeffding_tail(t: float, n: int) -> float:
-    """P(|X̄ − E[X̄]| ≥ t) ≤ 2 exp(−2 n t²). PROOF-STATUS: PROVEN(MomentSubGaussian)."""
+    """P(|X̄ − E[X̄]| ≥ t) ≤ 2 exp(−2 n t²). PROOF-STATUS: AXIOM(MomentSubGaussian).
+
+    Use independent observations in [0, 1]. The Lean one-sided tail theorem
+    depends on MomentSubGaussian. Its statement alone does not certify this
+    capped, two-sided Python calculation.
+    """
     if n <= 0:
         raise ValueError("n must be positive")
     if t < 0.0:
@@ -517,7 +522,8 @@ REGISTRY = {
     "schur_concave_lambda_two_axis": schur_concave_lambda_two_axis,
 }
 
-PROOF_STATUS = {
+# Preserve the source labels separately from effective runtime status.
+REPORTED_PROOF_STATUS = {
     "lambda_aggregate": "PROVEN(A1-A4); uniqueness CONJECTURE",
     "lambda_homogeneous": "AXIOM(A2)",
     "lambda_bounded": "PROVEN(A4, Bound.lean)",
@@ -540,6 +546,11 @@ PROOF_STATUS = {
     "madhava_series": "PROVEN(alternating series)",
     "schur_concave_lambda_two_axis": "AXIOM(n-axis); 2-axis PROVEN",
 }
+
+
+# Lutar/PACBayes.lean at 75c6199e declares MomentSubGaussian (line 233)
+# and invokes it in hoeffding_mgf_tail_bound (line 423).
+PROOF_STATUS = {**REPORTED_PROOF_STATUS, "hoeffding_tail": "AXIOM(MomentSubGaussian)"}
 
 
 def registry_count() -> int:

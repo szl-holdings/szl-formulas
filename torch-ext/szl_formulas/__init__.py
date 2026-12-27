@@ -11,9 +11,9 @@ No network, no torch, no tensors. `get_kernel`-discoverable purely so the SZL
 family loads the same way; it does not import torch.
 
 PROOF-STATUS honesty (binding — Doctrine v11):
-  - Each formula carries the EXACT per-obligation PROOF-STATUS the
-    canonical-formulas-v1 dataset declares, mirrored VERBATIM: one of
-    PROVEN / AXIOM / SORRY / CONJECTURE (see PROOF_STATUS).
+  - REPORTED_PROOF_STATUS retains the original source labels.
+    PROOF_STATUS records the effective labels. Hoeffding's tail bound
+    explicitly depends on the named axiom MomentSubGaussian.
   - A per-obligation "PROVEN(...)" tag is an OBLIGATION-LEVEL label (that narrow
     property is discharged or exact); it is NOT a claim that the formula is a
     member of the locked-proven canonical set.
@@ -64,6 +64,7 @@ from ._formulas import (
     EPS,
     LEGACY_AXIS_COUNT,
     PROOF_STATUS,
+    REPORTED_PROOF_STATUS,
     REGISTRY,
     axis_floors,
     bekenstein_cascade,
@@ -119,8 +120,8 @@ LOCKED_PROVEN_NOTE = (
 )
 
 DOCTRINE = (
-    "21 canonical formulas, pure + typed + stdlib-only. Every PROOF_STATUS is "
-    "mirrored VERBATIM from SZLHOLDINGS/canonical-formulas-v1. Locked-proven = "
+    "21 canonical formulas, pure + typed + stdlib-only. REPORTED_PROOF_STATUS "
+    "keeps source labels. PROOF_STATUS discloses the Hoeffding axiom. Locked-proven = "
     "exactly 8 (separate machine-enforced set). Λ = weighted geometric mean (D2); "
     "Λ uniqueness = Conjecture 1 (unconditional statement machine-checked false); "
     "the composer's Λ roll-up is ADVISORY only."
@@ -142,7 +143,7 @@ PROVENANCE = {
 }
 
 DOCTRINE_FOOTER = (
-    "SZL Holdings · 21 canonical formulas · PROOF_STATUS mirrored verbatim · "
+    "SZL Holdings · 21 canonical formulas · source and effective proof labels · "
     "locked-proven = exactly 8 (machine-enforced) · Λ = Conjecture 1, advisory only "
     "· honesty over checklist"
 )
@@ -173,6 +174,7 @@ __all__ = [
     # registry + proof status
     "REGISTRY",
     "PROOF_STATUS",
+    "REPORTED_PROOF_STATUS",
     "registry_count",
     "list_formulas",
     "proof_status",
@@ -205,17 +207,15 @@ __all__ = [
 
 
 def proof_status(name: str) -> str:
-    """Return the EXACT per-obligation PROOF-STATUS the canonical dataset declares
-    for `name` (mirrored verbatim). Raises KeyError for an unknown formula —
-    never coerced to a silent default."""
+    """Return effective proof status. Unknown formulas raise KeyError.
+
+    REPORTED_PROOF_STATUS preserves each original source label.
+    """
     return PROOF_STATUS[name]
 
 
 def list_formulas() -> List[Dict[str, str]]:
-    """List every canonical formula with its declared (verbatim) PROOF-STATUS.
-
-    NOTE: `proof_status` here is the OBLIGATION-LEVEL label from the dataset; it is
-    NOT the locked-proven-8 membership claim (see LOCKED_PROVEN_NOTE)."""
+    """List effective obligation labels. See LOCKED_PROVEN_NOTE for membership."""
     return [
         {"name": name, "proof_status": PROOF_STATUS[name]}
         for name in REGISTRY

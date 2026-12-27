@@ -5,7 +5,7 @@
 Every test asserts a property that a real regression could break:
 - the registry is exactly the canonical 21;
 - the locked-proven canonical set is EXACTLY 8 (never inflated);
-- PROOF_STATUS is mirrored verbatim from the dataset (never coerced);
+- REPORTED_PROOF_STATUS preserves original labels and PROOF_STATUS records errata,
 - the formulas are numerically correct AND their guards actually reject bad input;
 - the governed loop replays clean but detects tamper and halts below the Λ floor;
 - Λ stays Conjecture 1 (open) — never labelled "proven".
@@ -29,10 +29,15 @@ def test_registry_is_exactly_21():
     assert len(F.REGISTRY) == 21
 
 
-def test_proof_status_covers_every_formula_verbatim():
+def test_proof_status_covers_every_formula():
+    assert set(F.REPORTED_PROOF_STATUS) == set(F.REGISTRY)
+    assert F.REPORTED_PROOF_STATUS["hoeffding_tail"] == "PROVEN(MomentSubGaussian)"
+    assert F.PROOF_STATUS == {**F.REPORTED_PROOF_STATUS, "hoeffding_tail": "AXIOM(MomentSubGaussian)"}
+    assert F.proof_status("hoeffding_tail") == "AXIOM(MomentSubGaussian)"
+    assert dict((r["name"], r["proof_status"]) for r in F.list_formulas()) == F.PROOF_STATUS
     # Every registry formula has a status, and there are no extra/orphan statuses.
     assert set(F.PROOF_STATUS) == set(F.REGISTRY)
-    # Mirrored verbatim from the canonical dataset (spot-check exact strings).
+    # These unaffected labels continue to match the source exactly.
     assert F.proof_status("madhava_series") == "PROVEN(alternating series)"
     assert F.proof_status("pinsker_kl_bound") == "AXIOM(pinsker)"
     assert F.proof_status("pac_bayes_mcallester") == "SORRY(PACBayes)"

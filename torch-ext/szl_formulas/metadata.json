@@ -23,7 +23,7 @@
     "F19",
     "F22"
   ],
-  "proof_status_source": "mirrored verbatim from SZLHOLDINGS/canonical-formulas-v1",
+  "proof_status_source": "SZLHOLDINGS/canonical-formulas-v1 with an explicit Hoeffding axiom disclosure in PROOF_STATUS",
   "lambda_status": "Conjecture 1 \u2014 unconditional statement is machine-checked false (Round13.maxAgg_ne_Lambda); composer roll-up is ADVISORY only",
   "mirrors": "SZLHOLDINGS/canonical-formulas-v1 (code/python/formulas.py + composer.py)",
   "provenance": {
