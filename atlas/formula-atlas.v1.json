@@ -347,7 +347,7 @@
     },
     {
       "name": "hoeffding_tail",
-      "proof_status": "PROVEN(MomentSubGaussian)"
+      "proof_status": "AXIOM(MomentSubGaussian)"
     },
     {
       "name": "khipu_merkle_root",
@@ -406,7 +406,7 @@
       "proof_status": "SORRY(TwoWitness)"
     }
   ],
-  "payload_sha256": "f5e50909702090075c82020ff941de8610580279c042a531f183fb3a2432e70d",
+  "payload_sha256": "35f68c9b8bf0a5cec441009e21c2ed07044fe20a059ee01cf7ff50b87446f6c2",
   "quant_domains": [
     {
       "authority": "REFERENCE_AND_CONSTRAINT_INPUT_ONLY",

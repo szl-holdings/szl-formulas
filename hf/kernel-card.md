@@ -19,7 +19,7 @@ tags:
 
 # {{KERNEL_NAME}}
 
-The 21 canonical SZL formulas, pure and typed, each carrying its verbatim `PROOF_STATUS`,
+The 21 canonical SZL formulas, pure and typed, each carrying an effective `PROOF_STATUS`,
 plus the governed-loop composer and the attributed formula/quant atlas. Pure-Python
 (noarch) software kernel: standard library only, it does not import torch.
 **No trained weights.**
@@ -78,11 +78,13 @@ Commits of the model repository
 
 Two distinct things, never conflated:
 
-1. **Per-formula `PROOF_STATUS`**, mirrored verbatim from
-   [`SZLHOLDINGS/canonical-formulas-v1`](https://huggingface.co/datasets/SZLHOLDINGS/canonical-formulas-v1):
-   one of `PROVEN / AXIOM / SORRY / CONJECTURE`. A `PROVEN(...)` tag is an obligation-level
-   label; it is not a claim of membership in the locked-proven set. `proof_status(name)`
-   raises `KeyError` for an unknown name.
+1. **Per-formula `PROOF_STATUS`** reports the effective status.
+   `REPORTED_PROOF_STATUS` retains the original labels attributed to
+   [`SZLHOLDINGS/canonical-formulas-v1`](https://huggingface.co/datasets/SZLHOLDINGS/canonical-formulas-v1).
+   `proof_status("hoeffding_tail")` returns `AXIOM(MomentSubGaussian)` because the
+   [Lean one-sided theorem invokes that assumption](https://github.com/szl-holdings/lutar-lean/blob/75c6199e1b8bd0fbaff58d4f1ee810e0983eee91/Lutar/PACBayes.lean#L393-L423).
+   The Python helper computes a capped two-sided bound. Its implementation
+   has no independent Lean certificate here. An unknown name raises `KeyError`.
 2. **`LOCKED_PROVEN_FORMULA_IDS`**: exactly 8, `{F1, F4, F7, F11, F12, F18, F19, F22}`, as
    machine-enforced by the no-axiom Lean theorem `locked_count_eight` in
    [szl-holdings/lutar-lean](https://github.com/szl-holdings/lutar-lean). The F-numbering is
