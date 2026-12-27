@@ -54,9 +54,15 @@ explicitly separate research namespace, **not** one of the existing
    Every node is strictly one of `one`, `var(x)`, `eml(left,right)`.
    Maximum 31 nodes and depth 8. Emit stable RPN and SHA3-256 tree
    fingerprint; a fingerprint is **not** a signature or Lean proof.
-2. Accept 1–32 canonical decimal-text inputs, with bounded magnitude,
-   and compute using only Python `Decimal` (48-digit precision).
-   No arbitrary expression evaluation, external HTTP or native loads.
+2. Accept 1–32 restricted decimal-text inputs, with exact magnitude check
+   `abs(x) <= 100` before rounded arithmetic. Equivalent decimal spellings
+   such as `1` and `1.00` are accepted; this is not unique serialization
+   or an input commitment. Compute in a fresh Python `Decimal` context:
+   precision 48, round-half-even, exponent range [-100,100], capitals 1,
+   clamp 0, with explicit invalid-operation/division-by-zero/overflow
+   traps and no inherited caller flags or traps. Format the numerical
+   errors within this context too. No arbitrary expression evaluation,
+   external HTTP or native loads.
 3. On every node refuse `right <= 0`, non-finite values, excessive
    exponent arguments or intermediate magnitudes. This is
    `REAL_ONLY_BOUNDED`; no complex branch is evaluated.
@@ -66,7 +72,9 @@ explicitly separate research namespace, **not** one of the existing
 5. Record exact denominator `N=requested samples`, match count
    `M`, refused count `R`, and coverage `M/N`. No silently
    reducing the denominator when a sample fails. Refusal reasons
-   are finite codes and input values are not copied into receipts.
+   are finite codes and input values are not copied into receipts. The
+   structure checksum binds the expression tree only; sample indices and
+   aggregate counts cannot independently authenticate which inputs ran.
 6. Publish `analytic_identity_proven_here=false`,
    `lean_proof_verified=false`, `source_issuer_verified=false`,
    `trained_model=false`, `execution_authority=NONE`,
