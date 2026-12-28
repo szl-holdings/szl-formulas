@@ -9,15 +9,79 @@ It checks the contract on the served bytes: the registry holds 21 formulas with
 an effective PROOF_STATUS each and the locked-proven set is exactly 8; Λ is a weighted
 geometric mean that a zero axis vetoes and that refuses an out-of-range axis; a clean
 governed loop replays and a tampered one does not; an out-of-domain PAC-Bayes step halts
-before any receipt; a vacuous risk bound scores zero and halts; the packaged atlas loads.
+before any receipt; a vacuous risk bound scores zero and halts; the packaged atlas
+matches the effective status API and the locked reference grants no authority.
 """
 from __future__ import annotations
+
+import hashlib
+import json
 
 LOCKED_8 = frozenset({"F1", "F4", "F7", "F11", "F12", "F18", "F19", "F22"})
 CLEAN = [
     {"formula_name": "lambda_bounded", "args": [[0.9, 0.8, 0.95]]},
     {"formula_name": "reed_solomon_singleton", "args": [255, 223]},
 ]
+
+
+_REFERENCE_FLAGS = {
+    "deployment", "execution", "paper_claim_promotion", "publication",
+    "python_formula_proof_promotion", "runtime",
+}
+
+
+def _require_names(names, expected, label):
+    if (not all(isinstance(name, str) and name.strip() for name in names)
+            or len(names) != len(expected) or set(names) != set(expected)):
+        raise AssertionError(f"{label} must cover each expected name exactly once")
+
+
+def _check_atlas(kernel):
+    """Compare served rows to the runtime. Never infer locked IDs from labels."""
+    atlas = kernel.load_formula_atlas()
+    core = dict(atlas)
+    digest = core.pop("payload_sha256")
+    raw = json.dumps(core, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+    if digest != hashlib.sha256(raw.encode("utf-8")).hexdigest():
+        raise AssertionError("packaged atlas payload digest mismatch")
+
+    summary = atlas["summary"]
+    if (summary != kernel.atlas_summary() or summary["executable_formula_count"] != 21
+            or summary["attributed_formula_count"] != len(atlas["attributed_formulas"])
+            or len(atlas["attributed_formulas"]) != 30):
+        raise AssertionError("packaged atlas counts do not match the v1 contract")
+
+    names = set(kernel.REGISTRY)
+    reported = kernel.REPORTED_PROOF_STATUS
+    effective = kernel.PROOF_STATUS
+    if (len(names) != 21 or set(reported) != names or set(effective) != names
+            or reported["hoeffding_tail"] != "PROVEN(MomentSubGaussian)"
+            or effective != {**reported, "hoeffding_tail": "AXIOM(MomentSubGaussian)"}):
+        raise AssertionError("reported and effective proof labels must preserve the Hoeffding disclosure")
+    for label, rows in (("atlas", atlas["executable_formulas"]), ("list_formulas", kernel.list_formulas())):
+        _require_names([row["name"] for row in rows], names, label)
+        for row in rows:
+            name = row["name"]
+            status = effective[name]
+            if (not isinstance(status, str) or not status.strip()
+                    or row["proof_status"] != status or kernel.proof_status(name) != status):
+                raise AssertionError(f"{label} disagrees with the effective proof status for {name}")
+
+    authority = atlas["authority"]
+    _require_names(authority["locked_proven_ids"], LOCKED_8, "locked ids")
+    if (authority["locked_proven_count"] != 8 or authority["executable_registry_count"] != 21
+            or authority["lambda_status"] != "CONJECTURE_1_OPEN_ADVISORY_ONLY"
+            or authority["f_number_to_executable_registry_mapping"] != "UNKNOWN_NOT_INFERRED"
+            or authority["lean_theorem_to_python_function_mapping"] != "UNVERIFIED"):
+        raise AssertionError("packaged atlas authority changed")
+    for row in atlas["attributed_formulas"]:
+        if (row["locked_proven_membership"] != "UNKNOWN_NOT_INFERRED_FROM_REPORTED_STATUS"
+                or (row["class"] == "CONJECTURE" and row["admission"] != "OPEN_NOT_EXECUTION_AUTHORITY")):
+            raise AssertionError("attributed labels cannot grant membership or execution authority")
+    flags = kernel.load_locked_formula_reference()["authority"]
+    if set(flags) != _REFERENCE_FLAGS or any(value is not False for value in flags.values()):
+        raise AssertionError("the locked reference cannot grant authority")
+    return summary
 
 
 def smoke(kernel):
@@ -74,9 +138,7 @@ def smoke(kernel):
     check = kernel.selfcheck()
     if check["falsifiable_demonstrated"] is not True or check["registry_count"] != 21:
         raise AssertionError(f"selfcheck failed: {check}")
-    summary = kernel.atlas_summary()
-    if summary["executable_formula_count"] != 21:
-        raise AssertionError(f"the packaged atlas must list the 21 executable formulas: {summary}")
+    summary = _check_atlas(kernel)
     return {"registry_count": 21, "locked_proven": sorted(LOCKED_8), "clean_replay_ok": True,
             "tamper_detected": True, "vacuous_risk_halts": True,
             "atlas_attributed": summary["attributed_formula_count"]}
